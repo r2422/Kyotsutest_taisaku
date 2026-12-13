@@ -14,15 +14,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Zen Kaku Goth
 header{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center;padding:16px}
 #clock{width:120px;height:120px}
 #count b{font-size:3.4rem;color:var(--mark);margin:0 6px;line-height:1}
-main{display:grid;grid-template-columns:200px minmax(0,1fr) 320px;gap:16px;padding:0 16px;max-width:1400px;margin:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:0 16px;max-width:1400px;margin:auto}
 @media(max-width:960px){main{grid-template-columns:1fr}}
-section,nav,body>details{background:var(--card);border-radius:8px;padding:12px}
+section,body>details{background:var(--card);border-radius:8px;padding:12px}
 button,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
 button{cursor:pointer}
-nav button{display:flex;align-items:center;gap:8px;width:100%;border:0;text-align:left}
-nav button::before{content:"";flex:none;width:9px;height:15px;border:1.5px solid var(--mark);border-radius:50%}
-nav button.on{font-weight:700}
-nav button.on::before{background:var(--ink);border-color:var(--ink)}
 .row{display:flex;gap:8px;margin-bottom:8px}
 .row input{flex:1;min-width:0}
 #stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
@@ -37,9 +33,6 @@ li span{flex:1;min-width:0;overflow-wrap:anywhere}
 textarea{width:100%;min-height:180px;resize:vertical}
 h2{font-size:1rem;margin:4px 0 8px}
 body>details{max-width:1368px;margin:16px auto}
-nav{align-self:start}
-nav details{border-bottom:1px solid var(--line);padding:6px 0}
-nav summary{cursor:pointer;font-weight:700}
 .days{display:flex;flex-wrap:wrap;gap:24px}
 table{border-collapse:collapse;flex:1;min-width:280px}
 caption{font-weight:700;text-align:left}
@@ -55,10 +48,23 @@ small{color:var(--sub);display:block}
 #list .on .pick span{color:var(--mark);font-weight:700}
 #list li>button:last-child{align-self:flex-end;border:0;color:var(--sub);font-size:.8rem}
 #list .empty{grid-column:1/-1}
+[hidden]{display:none!important}
+#bar{display:flex;justify-content:space-between;gap:8px;max-width:1400px;margin:auto;padding:10px 16px 0}
+#bar a{color:var(--sub);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:.9rem}
+#ext{margin-left:auto}
+#nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:18px 8px;max-width:640px;margin:8px auto 20px;padding:0 16px}
+#nav a{display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;text-decoration:none;font-size:.8rem;text-align:center;line-height:1.3}
+#nav i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:hsl(var(--h) 45% 55%/.2);font-style:normal;font-weight:700;font-size:1.3rem}
+.sub header{padding:8px;gap:16px}
+.sub #clock{width:64px;height:64px}
+.sub #count{font-size:.9rem}
+.sub #count b{font-size:1.6rem}
+.sub header small{display:none}
 </style>
 </head>
 <body>
 <div id="warn" hidden>このファイルを直接開くとYouTubeは再生できません（エラー153）。Web上に置くか、ローカルサーバーで開いてください。</div>
+<div id="bar"><a id="back" href="#">← 教科一覧</a><a id="ext" href="https://l1tt1e-busters.com/wp/lecture" target="_blank" rel="noopener">講義サイトを開く ↗</a></div>
 <header>
   <svg id="clock" viewBox="-50 -50 100 100" role="img" aria-label="アナログ時計">
     <circle r="47" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
@@ -70,8 +76,8 @@ small{color:var(--sub);display:block}
   </svg>
   <div><div id="count"></div><small>本試験 2027年1月16日(土)・17日(日)</small></div>
 </header>
-<main>
-  <nav id="nav" aria-label="科目"></nav>
+<nav id="nav" aria-label="教科を選ぶ"></nav>
+<main id="study">
   <div>
     <section>
       <div class="row"><input id="url" placeholder="YouTubeのURLを貼る" aria-label="URL"></div>
@@ -90,13 +96,12 @@ small{color:var(--sub);display:block}
     <div class="row"><button id="save">バックアップ保存</button><button id="load">読み込み</button><input type="file" id="file" accept=".json" hidden></div>
   </section>
 </main>
-<details open><summary>共通テスト時間割</summary><div class="days" id="days"></div></details>
+<details id="tt"><summary>共通テスト時間割</summary><div class="days" id="days"></div></details>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const $=id=>document.getElementById(id);
 const SUB=['地理総合・探究','国語','現代文','古文','漢文','英語リーディング','英語リスニング','物理','化学','数学Ⅰ・A','数学Ⅱ・B・C','情報Ⅰ'];
-const GROUPS=[['地理歴史・公民',['地理総合・探究']],['国語',['国語','現代文','古文','漢文']],['英語',['英語リーディング','英語リスニング']],['理科',['物理','化学']],['数学',['数学Ⅰ・A','数学Ⅱ・B・C']],['情報',['情報Ⅰ']]];
-const opened=new Set([GROUPS[0][0]]);
+const TILE=[['地',195],['国',340],['現',340],['古',340],['漢',340],['読',38],['聴',38],['物',222],['化',168],['ⅠA',255],['ⅡB',255],['情',285]];
 const KOKUGO=['国語','現代文','古文','漢文'];
 let db={videos:[]},sub=SUB[0],cur=null,player=null,ready=false;
 try{db=JSON.parse(localStorage.getItem('study'))||db}catch(e){}
@@ -117,8 +122,6 @@ function ytId(s){
 }
 
 function render(){
-  $('nav').replaceChildren(...GROUPS.map(([g,items])=>{const d=el('details','');d.open=opened.has(g);d.ontoggle=()=>d.open?opened.add(g):opened.delete(g);
-    d.append(el('summary',g),...items.map(x=>{const b=el('button',x==='国語'?'国語全体':x,()=>{sub=x;render()});b.className=x===sub?'on':'';return b}));return d}));
   const vs=db.videos.filter(v=>sub==='国語'?KOKUGO.includes(v.sub):v.sub===sub);
   $('subname').textContent=(sub==='国語'?'国語全体':sub)+'（'+vs.length+'本）';
   $('list').replaceChildren(...vs.map(v=>{const li=el('li','');li.className=v.id===cur?'on':'';
@@ -141,8 +144,8 @@ function play(id){
   $('cover').hidden=true;
   if(player){if(ready)player.loadVideoById(v.yt,v.pos||0);return}
   player=new YT.Player('player',{videoId:v.yt,playerVars:{rel:0,autoplay:1,playsinline:1,start:Math.floor(v.pos||0)},events:{
-    onReady:()=>{ready=true;const c=video();if(c&&player.getVideoData().video_id!==c.yt)player.loadVideoById(c.yt,c.pos||0)},
-    onStateChange:e=>{const c=video();if(!c)return;
+    onReady:()=>{ready=true;const c=video();if(!c)return player.stopVideo();if($('study').hidden)return player.pauseVideo();if(player.getVideoData().video_id!==c.yt)player.loadVideoById(c.yt,c.pos||0)},
+    onStateChange:e=>{if(e.data===1&&$('study').hidden)player.pauseVideo();const c=video();if(!c)return;
       const d=player.getVideoData();
       if(c.auto&&d.video_id===c.yt&&d.title){c.title=d.title;c.auto=false;save();render()}
       if(e.data===0){c.pos=0;save();cover('お疲れさまでした。要点をメモに残そう',true)}},
@@ -182,7 +185,18 @@ const DAYS=[['第1日 1/16(土)',[['地理歴史・公民','9:30–11:40','2科�
 $('days').append(...DAYS.map(([cap,rows])=>{const t=el('table','');t.append(el('caption',cap));rows.forEach(([a,b,c])=>{const r=t.insertRow();r.insertCell().textContent=a;const x=r.insertCell();x.append(b,el('small',c))});return t}));
 
 if(location.protocol==='file:')$('warn').hidden=false;
-render();
+$('nav').append(...SUB.map((n,i)=>{const a=el('a','');a.href='#s'+i;const ic=el('i',TILE[i][0]);ic.style.setProperty('--h',TILE[i][1]);ic.setAttribute('aria-hidden','true');a.append(ic,n==='国語'?'国語全体':n);return a}));
+function route(){
+  const n=SUB[(location.hash.match(/^#s(\d+)$/)||[])[1]];
+  $('study').hidden=$('back').hidden=!n;$('nav').hidden=$('tt').hidden=!!n;
+  document.body.classList.toggle('sub',!!n);
+  if(ready)player.pauseVideo();
+  if(n){sub=n;const v=video();
+    if(v&&!(n==='国語'?KOKUGO.includes(v.sub):v.sub===n)){cur=null;if(ready)player.stopVideo();cover('一覧から動画を選んでください')}
+    render()}
+  scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
 </script>
 </body>
 </html>
