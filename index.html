@@ -16,14 +16,13 @@ header{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:c
 #count b{font-size:3.4rem;color:var(--mark);margin:0 6px;line-height:1}
 main{display:grid;grid-template-columns:200px minmax(0,1fr) 320px;gap:16px;padding:0 16px;max-width:1400px;margin:auto}
 @media(max-width:960px){main{grid-template-columns:1fr}}
-section,nav,details{background:var(--card);border-radius:8px;padding:12px}
+section,nav,body>details{background:var(--card);border-radius:8px;padding:12px}
 button,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
 button{cursor:pointer}
 nav button{display:flex;align-items:center;gap:8px;width:100%;border:0;text-align:left}
 nav button::before{content:"";flex:none;width:9px;height:15px;border:1.5px solid var(--mark);border-radius:50%}
 nav button.on{font-weight:700}
 nav button.on::before{background:var(--ink);border-color:var(--ink)}
-nav .child{padding-left:28px}
 .row{display:flex;gap:8px;margin-bottom:8px}
 .row input{flex:1;min-width:0}
 #stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
@@ -37,13 +36,25 @@ li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .on>span{font-weight:700;color:var(--mark)}
 textarea{width:100%;min-height:180px;resize:vertical}
 h2{font-size:1rem;margin:4px 0 8px}
-details{max-width:1368px;margin:16px auto}
+body>details{max-width:1368px;margin:16px auto}
+nav{align-self:start}
+nav details{border-bottom:1px solid var(--line);padding:6px 0}
+nav summary{cursor:pointer;font-weight:700}
 .days{display:flex;flex-wrap:wrap;gap:24px}
 table{border-collapse:collapse;flex:1;min-width:280px}
 caption{font-weight:700;text-align:left}
 td{border:1px solid var(--line);padding:6px 10px}
 small{color:var(--sub);display:block}
 #warn{background:var(--mark);color:var(--card);padding:8px 16px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;max-height:340px;overflow:auto;padding:3px}
+#list li{flex-direction:column;align-items:stretch;border:0;padding:0}
+#list .pick{display:block;padding:0;border:2px solid var(--line);overflow:hidden;text-align:left}
+#list .on .pick{border-color:var(--mark)}
+#list img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+#list .pick span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:4px 8px;min-height:3.6em;line-height:1.5;font-size:.9rem}
+#list .on .pick span{color:var(--mark);font-weight:700}
+#list li>button:last-child{align-self:flex-end;border:0;color:var(--sub);font-size:.8rem}
+#list .empty{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -65,8 +76,9 @@ small{color:var(--sub);display:block}
     <section>
       <div class="row"><input id="url" placeholder="YouTubeのURLを貼る" aria-label="URL"></div>
       <div class="row"><input id="name" placeholder="タイトル（空欄なら自動）" aria-label="タイトル"><button id="add">追加</button></div>
-      <div id="stage"><div id="player"></div><div id="cover"><p id="msg">動画を追加するか、一覧から選んでください</p><button id="replay" hidden>もう一度見る</button></div></div>
+      <h2 id="subname"></h2>
       <ul id="list"></ul>
+      <div id="stage"><div id="player"></div><div id="cover"><p id="msg">動画を追加するか、一覧から選んでください</p><button id="replay" hidden>もう一度見る</button></div></div>
     </section>
   </div>
   <section>
@@ -83,6 +95,8 @@ small{color:var(--sub);display:block}
 <script>
 const $=id=>document.getElementById(id);
 const SUB=['地理総合・探究','国語','現代文','古文','漢文','英語リーディング','英語リスニング','物理','化学','数学Ⅰ・A','数学Ⅱ・B・C','情報Ⅰ'];
+const GROUPS=[['地理歴史・公民',['地理総合・探究']],['国語',['国語','現代文','古文','漢文']],['英語',['英語リーディング','英語リスニング']],['理科',['物理','化学']],['数学',['数学Ⅰ・A','数学Ⅱ・B・C']],['情報',['情報Ⅰ']]];
+const opened=new Set([GROUPS[0][0]]);
 const KOKUGO=['国語','現代文','古文','漢文'];
 let db={videos:[]},sub=SUB[0],cur=null,player=null,ready=false;
 try{db=JSON.parse(localStorage.getItem('study'))||db}catch(e){}
@@ -103,11 +117,16 @@ function ytId(s){
 }
 
 function render(){
-  $('nav').replaceChildren(...SUB.map(s=>{const b=el('button',s,()=>{sub=s;render()});b.className=(s===sub?'on ':'')+(KOKUGO.indexOf(s)>0?'child':'');return b}));
+  $('nav').replaceChildren(...GROUPS.map(([g,items])=>{const d=el('details','');d.open=opened.has(g);d.ontoggle=()=>d.open?opened.add(g):opened.delete(g);
+    d.append(el('summary',g),...items.map(x=>{const b=el('button',x==='国語'?'国語全体':x,()=>{sub=x;render()});b.className=x===sub?'on':'';return b}));return d}));
   const vs=db.videos.filter(v=>sub==='国語'?KOKUGO.includes(v.sub):v.sub===sub);
+  $('subname').textContent=(sub==='国語'?'国語全体':sub)+'（'+vs.length+'本）';
   $('list').replaceChildren(...vs.map(v=>{const li=el('li','');li.className=v.id===cur?'on':'';
-    li.append(el('span',v.title),el('button','見る',()=>play(v.id)),delBtn(()=>{db.videos=db.videos.filter(x=>x!==v);if(cur===v.id){cur=null;player&&player.stopVideo();cover('一覧から動画を選んでください')}save();render()}));return li}));
-  if(!vs.length)$('list').append(el('li',sub+'の動画はまだありません。URLを貼って追加してください'));
+    const pick=el('button','',()=>{play(v.id);$('stage').scrollIntoView({behavior:'smooth',block:'nearest'})});pick.className='pick';
+    const img=el('img','');img.src='https://i.ytimg.com/vi/'+v.yt+'/mqdefault.jpg';img.alt='';img.loading='lazy';
+    pick.append(img,el('span',v.title));
+    li.append(pick,delBtn(()=>{db.videos=db.videos.filter(x=>x!==v);if(cur===v.id){cur=null;player&&player.stopVideo();cover('一覧から動画を選んでください')}save();render()}));return li}));
+  if(!vs.length){const li=el('li','まだ動画はありません。URLを貼って追加してください');li.className='empty';$('list').append(li)}
   const v=video();
   $('memo').disabled=!v;$('memo').value=v?v.memo:'';
   $('stamps').replaceChildren(...(v?v.stamps:[]).map(s=>{const li=el('li','');
